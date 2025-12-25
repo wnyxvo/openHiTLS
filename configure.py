@@ -81,7 +81,10 @@ from script.methods import copy_file, save_json_file, trans2list
 from script.config_parser import (FeatureParser, CompileParser, FeatureConfigParser,
                                   CompileConfigParser, CompleteOptionParser)
 
+# 获取当前执行的 Python 脚本所在的目录的绝对路径
 srcdir = os.path.dirname(os.path.realpath(sys.argv[0]))
+
+# 获取当前工作目录的绝对路径（即执行脚本时所在的目录）
 work_dir = os.path.abspath(os.getcwd())
 
 
@@ -168,7 +171,9 @@ class Configure:
 
     def __init__(self, features: FeatureParser):
         self._features = features
+        # 获取配置参数
         self._args = get_cfg_args()
+        # 处理参数
         self._preprocess_args()
 
     @property
@@ -647,6 +652,7 @@ class CMakeGenerator:
 
 
 def main():
+    # 当前工作目录会被切换到 srcdir 所指向的目录。后续所有基于相对路径的文件操作（如读取文件、创建文件）都会以这个新目录为基准
     os.chdir(srcdir)
 
     # The Python version cannot be earlier than 3.5.
@@ -654,7 +660,9 @@ def main():
         print("your python version %d.%d should not be lower than 3.5" % tuple(sys.version_info[:2]))
         raise Exception("your python version %d.%d should not be lower than 3.5" % tuple(sys.version_info[:2]))
 
+    # 创建一个 FeatureParser 类的实例（conf_feature），用于解析 “特征配置 JSON 文件”。
     conf_feature = FeatureParser(Configure.feature_json_file)
+    # 创建 CompleteOptionParser 类的实例（complete_options），用于解析 “完整选项配置 JSON 文件”。
     complete_options = CompleteOptionParser(Configure.complete_options_json_file)
 
     cfg = Configure(conf_feature)
@@ -667,6 +675,7 @@ def main():
         macro_file = os.path.join(cfg.args.build_dir, 'macro.txt')
         if (os.path.exists(macro_file)):
             os.remove(macro_file)
+        # 生成配置文件？？
         CMakeGenerator(cfg.args, conf_feature, complete_options).out_cmake(tmp_cmake, macro_file)
 
 if __name__ == '__main__':

@@ -50,8 +50,9 @@ void BSL_ERR_PushError(int32_t err, const char *file, uint32_t lineNo);
  *
  * @attention e cannot be 0.
  */
-#define BSL_ERR_PUSH_ERROR(e) BSL_ERR_PushError((e), __FILENAME__, __LINE__)
-
+// #define BSL_ERR_PUSH_ERROR(e) BSL_ERR_PushError((e), __FILENAME__, __LINE__)
+// #define BSL_ERR_PUSH_ERROR(e) BSL_ERR_PushError((e), __FILE__, __LINE__)
+#define BSL_ERR_PUSH_ERROR(e)
 #else
 
 #define BSL_ERR_PUSH_ERROR(e)

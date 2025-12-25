@@ -1,0 +1,1376 @@
+# This file is part of the openHiTLS project.
+#
+# openHiTLS is licensed under the Mulan PSL v2.
+# You can use this software according to the terms and conditions of the Mulan PSL v2.
+# You may obtain a copy of Mulan PSL v2 at:
+#
+#     http://license.coscl.org.cn/MulanPSL2
+#
+# THIS SOFTWARE IS PROVIDED ON AN "AS IS" BASIS, WITHOUT WARRANTIES OF ANY KIND,
+# EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO NON-INFRINGEMENT,
+# MERCHANTABILITY OR FIT FOR A PARTICULAR PURPOSE.
+# See the Mulan PSL v2 for more details.
+
+# ===== 全局配置 =====
+import("//build/ohos.gni")
+
+config("hitls_config"){
+  cflags = [
+  "-O2",
+  "-pipe",
+  "-Werror",
+  "-Wextra",
+  # "-Wcast-qual",
+  "-Wall",
+  "-Wdate-time",
+  "-Wfloat-equal",
+  "-Wshadow",
+  "-Wformat=2",
+  # "-Wno-stringop-overread",
+  "-fsigned-char",
+  "-fno-common",
+  "-fno-strict-aliasing",
+  "-fno-omit-frame-pointer",
+  "-fPIC",
+  #"-fstack-protector-strong",
+  #"--param=ssp-buffer-size=4",
+  #"-D_FORTIFY_SOURCE=2",
+  #"-DOPENHITLS_VERSION_S=\"openHiTLS 0.2.0 15 May 2025\"",
+  "-DOPENHITLS_VERSION_I=2097152",
+  "-DHITLS_CRYPTO_NIST_ECC_ACCELERATE",
+  "-DHITLS_CRYPTO_BN_COMBA",
+  "-DHITLS_CRYPTO_AES_PRECALC_TABLES",
+  "-DHITLS_AARCH64_PACIASP",
+  "-DHITLS_CRYPTO_SM2_PRECOMPUTE_512K_TBL",
+  "-DHITLS_AUTH",
+  "-DHITLS_AUTH_PRIVPASS_TOKEN",
+  "-DHITLS_BSL",
+  "-DHITLS_BSL_ASN1",
+  "-DHITLS_BSL_BASE64",
+  "-DHITLS_BSL_BUFFER",
+  "-DHITLS_BSL_CONF",
+  "-DHITLS_BSL_ERR",
+  "-DHITLS_BSL_HASH",
+  "-DHITLS_BSL_INIT",
+  "-DHITLS_BSL_LIST",
+  "-DHITLS_BSL_LOG",
+  "-DHITLS_BSL_OBJ",
+  "-DHITLS_BSL_PARAMS",
+  "-DHITLS_BSL_PEM",
+  "-DHITLS_BSL_PRINT",
+  "-DHITLS_BSL_SAL",
+  #"-DHITLS_BSL_SAL_DL",
+  "-DHITLS_BSL_SAL_FILE",
+  "-DHITLS_BSL_SAL_LINUX",
+  "-DHITLS_BSL_SAL_LOCK",
+  "-DHITLS_BSL_SAL_MEM",
+  "-DHITLS_BSL_SAL_NET",
+  "-DHITLS_BSL_SAL_STR",
+  "-DHITLS_BSL_SAL_THREAD",
+  "-DHITLS_BSL_SAL_TIME",
+  "-DHITLS_BSL_TLV",
+  #"-DHITLS_BSL_UI",
+  "-DHITLS_BSL_UIO",
+  "-DHITLS_CRYPTO",
+  "-DHITLS_CRYPTO_BN",
+  "-DHITLS_CRYPTO_CIPHER",
+  "-DHITLS_CRYPTO_CODECS",
+  "-DHITLS_CRYPTO_CODECSKEY",
+  "-DHITLS_CRYPTO_DRBG",
+  "-DHITLS_CRYPTO_EAL",
+  "-DHITLS_CRYPTO_EALINIT",
+  "-DHITLS_CRYPTO_ENTROPY",
+  "-DHITLS_CRYPTO_HPKE",
+  "-DHITLS_CRYPTO_KDF",
+  "-DHITLS_CRYPTO_MAC",
+  "-DHITLS_CRYPTO_MD",
+  "-DHITLS_CRYPTO_MODES",
+  "-DHITLS_CRYPTO_PKEY",
+  "-DHITLS_CRYPTO_PROVIDER",
+  "-DHITLS_PKI",
+  "-DHITLS_PKI_INFO",
+  "-DHITLS_PKI_PKCS12",
+  "-DHITLS_PKI_X509",
+  # "-DHITLS_SIXTY_FOUR_BITS",
+  "-DHITLS_THIRTY_TWO_BITS",
+  "-DHITLS_TLS",
+  "-DHITLS_TLS_CALLBACK",
+  "-DHITLS_TLS_CONFIG",
+  "-DHITLS_TLS_CONNECTION",
+  "-DHITLS_TLS_FEATURE",
+  "-DHITLS_TLS_HOST",
+  "-DHITLS_TLS_MAINTAIN",
+  "-DHITLS_TLS_PROTO",
+  "-DHITLS_TLS_PROTO_VERSION",
+  "-DHITLS_TLS_SUITE",
+  "-DHITLS_TLS_SUITE_AUTH",
+  "-DHITLS_TLS_SUITE_CIPHER",
+  "-DHITLS_TLS_SUITE_KX",
+  "-DHITLS_CRYPTO_SM3"
+  ]
+}
+
+config("hitls_crypt_public_config") {
+  include_dirs = [
+    "bsl/include",
+    "bsl/log/include",
+    "config/macro_config",
+    "include/bsl",
+    "bsl/err/include",
+    "platform/Secure_C/include",
+  ]
+}
+
+common_include_dirs = [
+  "bsl/include",
+  "bsl/log/include",
+  "config/macro_config",
+  "include/bsl",
+  "bsl/err/include",
+  "platform/Secure_C/include",
+]
+
+# 注意：__FILENAME__ 宏无法在 GN 中直接模拟 $(notdir $@)，可考虑：
+# - 放弃该宏
+# - 使用自定义预处理脚本生成包装文件
+# - 使用 __FILE__ 并在运行时处理路径
+
+# ===== hitls_bsl 模块 =====
+
+ohos_source_set("asn1_objs") {
+  sources = [ "bsl/asn1/src/bsl_asn1.c" ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "bsl/asn1/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("base64_objs") {
+  sources = [ "bsl/base64/src/bsl_base64.c" ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/base64/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("buffer_objs") {
+  sources = [ "bsl/buffer/src/bsl_buffer.c" ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/buffer/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("conf_objs") {
+  sources = [
+    "bsl/conf/src/bsl_conf.c",
+    "bsl/conf/src/bsl_conf_def.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/uio/include",
+    "bsl/list/include",
+    "platform/Secure_C/include",
+    "bsl/conf/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("err_objs") {
+  sources = [
+    "bsl/err/src/avl.c",
+    "bsl/err/src/err.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/err/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("hash_objs") {
+  sources = [
+    "bsl/hash/src/bsl_hash.c",
+    "bsl/hash/src/bsl_hash_list.c",
+    "bsl/hash/src/hash_local.c",
+    "bsl/hash/src/list_base.c",
+  ]
+  include_dirs = [
+    "platform/Secure_C/include",
+    "bsl/hash/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("init_objs") {
+  sources = [ "bsl/init/bsl_init.c" ]
+  include_dirs = [ "bsl/obj/include" ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("list_objs") {
+  sources = [
+    "bsl/list/src/bsl_list.c",
+    "bsl/list/src/bsl_list_ex.c",
+    "bsl/list/src/bsl_list_internal.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "bsl/list/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("log_objs") {
+  sources = [ "bsl/log/src/log.c" ]
+  include_dirs = [
+    "platform/Secure_C/include",
+    "bsl/log/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("obj_objs") {
+  sources = [
+    "bsl/obj/src/bsl_cid_op.c",
+    "bsl/obj/src/bsl_obj.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "bsl/hash/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("params_objs") {
+  sources = [
+    "bsl/params/src/bsl_param_maker.c",
+    "bsl/params/src/bsl_params.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("pem_objs") {
+  sources = [ "bsl/pem/src/bsl_pem.c" ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/base64/include",
+    "platform/Secure_C/include",
+    "bsl/pem/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("print_objs") {
+  sources = [ "bsl/print/src/bsl_print.c" ]
+  include_dirs = [
+    "bsl/sal/include",
+    "bsl/print/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sal_objs") {
+  sources = [
+    "bsl/sal/src/linux/linux_sal_dl.c",
+    # "bsl/sal/src/linux/linux_sal_file.c",
+    # "bsl/sal/src/linux/linux_sal_lockimpl.c",
+    "bsl/sal/src/linux/linux_sal_mem.c",
+    "bsl/sal/src/linux/linux_sal_net.c",
+    "bsl/sal/src/linux/linux_time_impl.c",
+    "bsl/sal/src/sal_atomic.c",
+    "bsl/sal/src/sal_ctrl.c",
+    "bsl/sal/src/sal_dl.c",
+    "bsl/sal/src/sal_file.c",
+    "bsl/sal/src/sal_mem.c",
+    "bsl/sal/src/sal_net.c",
+    "bsl/sal/src/sal_string.c",
+    "bsl/sal/src/sal_threadlock.c",
+    "bsl/sal/src/sal_time.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("tlv_objs") {
+  sources = [ "bsl/tlv/src/tlv.c" ]
+  include_dirs = [
+    "bsl/tlv/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("ui_objs") {
+  sources = [
+    "bsl/ui/src/ui_core.c",
+    "bsl/ui/src/ui_default_impl.c",
+  ]
+  include_dirs = [
+    "bsl/ui/include",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("uio_objs") {
+  sources = [
+    "bsl/uio/src/uio_abstraction.c",
+    "bsl/uio/src/uio_buffer.c",
+    "bsl/uio/src/uio_file.c",
+    "bsl/uio/src/uio_mem.c",
+    "bsl/uio/src/uio_sctp.c",
+    "bsl/uio/src/uio_tcp.c",
+    "bsl/uio/src/uio_udp.c",
+  ]
+  include_dirs = [
+    "bsl/uio/include",
+    "bsl/sal/include",
+    "bsl/buffer/include",
+    "platform/Secure_C/include",
+  ] + common_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+
+# 最终静态库 hitls_bsl
+ohos_static_library("libhitls_bsl") {
+  deps = [ 
+    ":asn1_objs",
+    ":base64_objs",
+    ":buffer_objs",
+    ":conf_objs",
+    ":err_objs",
+    ":hash_objs",
+    ":init_objs",
+    ":list_objs",
+    ":log_objs",
+    ":obj_objs",
+    ":params_objs",
+    ":pem_objs",
+    ":print_objs",
+    ":sal_objs",
+    ":tlv_objs",
+    ":ui_objs",
+    ":uio_objs" 
+  ]
+  public_configs = [ ":hitls_crypt_public_config" ]
+  complete_static_lib = true
+  configs = [ ":hitls_config" ] 
+
+  include_dirs = common_include_dirs
+}
+
+# ===== hitls_crypto 模块 =====
+
+crypto_include_dirs = [
+  "include/crypto",
+  "bsl/log/include",
+  "config/macro_config",
+  "crypto/include",
+  "bsl/err/include",
+] + common_include_dirs
+
+ohos_source_set("bn_objs") {
+  sources = [
+    "crypto/bn/src/bn_basic.c",
+    "crypto/bn/src/bn_bincal.c",
+    "crypto/bn/src/bn_comba.c",
+    "crypto/bn/src/bn_const.c",
+    "crypto/bn/src/bn_gcd.c",
+    "crypto/bn/src/bn_lcm.c",
+    "crypto/bn/src/bn_mont.c",
+    "crypto/bn/src/bn_nistmod.c",
+    "crypto/bn/src/bn_operation.c",
+    "crypto/bn/src/bn_optimizer.c",
+    "crypto/bn/src/bn_prime.c",
+    "crypto/bn/src/bn_rand.c",
+    "crypto/bn/src/bn_sqrt.c",
+    "crypto/bn/src/bn_ucal.c",
+    "crypto/bn/src/bn_utils.c",
+    "crypto/bn/src/noasm_bn_bincal.c",
+    "crypto/bn/src/noasm_bn_mont.c",
+  ]
+  include_dirs = [
+    "crypto/bn/include",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("util_objs") {
+  sources = [
+    "crypto/util/crypt_util_algId.c",
+    "crypto/util/crypt_util_md.c",
+    "crypto/util/crypt_util_mgf.c",
+    "crypto/util/crypt_util_pkey.c",
+    "crypto/util/crypt_util_rand.c",
+  ]
+  include_dirs = [
+    "crypto/bn/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("aes_objs") {
+  sources = [
+    "crypto/aes/src/crypt_aes.c",
+    "crypto/aes/src/crypt_aes_sbox.c",
+    "crypto/aes/src/crypt_aes_setkey.c",
+    "crypto/aes/src/crypt_aes_tbox.c",
+  ]
+  include_dirs = [
+    "crypto/aes/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sm4_objs") {
+  sources = [
+    "crypto/sm4/src/crypt_sm4.c",
+    "crypto/sm4/src/crypt_sm4_public.c",
+    "crypto/sm4/src/sm4_key.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/sm4/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("chacha20_objs") {
+  sources = [
+    "crypto/chacha20/src/chacha20.c",
+    "crypto/chacha20/src/chacha20block.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "crypto/chacha20/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("codecs_objs") {
+  sources = [
+    "codecs/src/decode.c",
+    "codecs/src/decode_chain.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "codecs/include",
+    "bsl/list/include",
+    "platform/Secure_C/include",
+    "bsl/hash/include",
+    "bsl/err/include",
+    "crypto/provider/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("codecskey_objs") {
+  sources = [
+    "crypto/codecskey/src/crypt_decode_der2key.c",
+    "crypto/codecskey/src/crypt_decode_ecc.c",
+    "crypto/codecskey/src/crypt_decode_epki2pki.c",
+    "crypto/codecskey/src/crypt_decode_lowkey2pkey.c",
+    "crypto/codecskey/src/crypt_decode_pem2der.c",
+    "crypto/codecskey/src/crypt_decode_pkey.c",
+    "crypto/codecskey/src/crypt_decode_rsa.c",
+    "crypto/codecskey/src/crypt_encode_decode.c",
+    "crypto/codecskey/src/crypt_encode_decode_local.c",
+    "crypto/codecskey/src/crypt_encode_decode_utils.c",
+    "crypto/codecskey/src/crypt_encode_print.c",
+  ]
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/curve25519/include",
+    "crypto/bn/include",
+    "crypto/ecdsa/include",
+    "bsl/print/include",
+    "crypto/sm2/include",
+    "crypto/codecskey/include",
+    "crypto/eal/include",
+    "crypto/provider/src/mgr",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "crypto/ecc/include",
+    "bsl/pem/include",
+    "crypto/rsa/include",
+    "crypto/provider/include",
+    "bsl/asn1/include",
+  ] + crypto_include_dirs
+  configs = [ ":hitls_config" ] 
+}
+
+# （其余 ohos_source_set 省略，结构相同，可依此类推）
+# as
+# 由于篇幅限制，其余模块（drbg, eal, ealinit, ...）结构相同，仅需复制模板
+
+ohos_source_set("drbg_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/ealinit/include",
+    "crypto/entropy/include",
+    "platform/Secure_C/include",
+    "crypto/drbg/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/drbg/src/drbg.c",
+    "crypto/drbg/src/drbg_ctr.c",
+    "crypto/drbg/src/drbg_hash.c",
+    "crypto/drbg/src/drbg_hmac.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("eal_objs") {
+  
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/hmac/include",
+    "crypto/sm2/include",
+    "crypto/xmss/include",
+    "crypto/aes/include",
+    "crypto/md5/include",
+    "crypto/hkdf/include",
+    "crypto/chacha20/include",
+    "crypto/ecc/include",
+    "crypto/slh_dsa/include",
+    "crypto/cmac/include",
+    "crypto/ecdsa/include",
+    "crypto/encode/include",
+    "crypto/entropy/include",
+    "crypto/dsa/include",
+    "crypto/sha1/include",
+    "crypto/curve25519/include",
+    "crypto/sha3/include",
+    "crypto/scrypt/include",
+    "crypto/kdf/include",
+    "crypto/ealinit/include",
+    "crypto/modes/include",
+    "crypto/bn/include",
+    "crypto/gmac/include",
+    "crypto/ecdh/include",
+    "crypto/hybridkem/include",
+    "crypto/dh/include",
+    "crypto/paillier/include",
+    "platform/Secure_C/include",
+    "crypto/mlkem/include",
+    "crypto/mldsa/include",
+    "crypto/provider/include",
+    "crypto/sm3/include",
+    "crypto/sm4/include",
+    "crypto/siphash/include",
+    "crypto/elgamal/include",
+    "crypto/sha2/include",
+    "crypto/eal/include",
+    "crypto/rsa/include",
+    "crypto/drbg/include",
+    "crypto/pbkdf2/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/eal/src/eal_cipher.c",
+    "crypto/eal/src/eal_cipher_method.c",
+    "crypto/eal/src/eal_common.c",
+    "crypto/eal/src/eal_entropy.c",
+    "crypto/eal/src/eal_entropyPool.c",
+    "crypto/eal/src/eal_entropy_ecf.c",
+    "crypto/eal/src/eal_kdf.c",
+    "crypto/eal/src/eal_kdf_method.c",
+    "crypto/eal/src/eal_keymgmt_util.c",
+    "crypto/eal/src/eal_mac.c",
+    "crypto/eal/src/eal_mac_method.c",
+    "crypto/eal/src/eal_md.c",
+    "crypto/eal/src/eal_md_method.c",
+    "crypto/eal/src/eal_pkey_computesharekey.c",
+    "crypto/eal/src/eal_pkey_crypt.c",
+    "crypto/eal/src/eal_pkey_gen.c",
+    "crypto/eal/src/eal_pkey_kem.c",
+    "crypto/eal/src/eal_pkey_method.c",
+    "crypto/eal/src/eal_pkey_sign.c",
+    "crypto/eal/src/eal_rand.c",
+    "crypto/eal/src/eal_rand_method.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("ealinit_objs") {
+  
+  include_dirs = [
+    "crypto/provider/include",
+    "platform/Secure_C/include",
+    "crypto/ealinit/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/ealinit/src/asmcap_alg_asm.c",
+    "crypto/ealinit/src/cpucap.c",
+    "crypto/ealinit/src/crypt_init.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("entropy_objs") {
+  
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/entropy/include",
+    "platform/Secure_C/include",
+    "bsl/list/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/entropy/src/entropy.c",
+    "crypto/entropy/src/entropy_hardware.c",
+    "crypto/entropy/src/entropy_seed_pool.c",
+    "crypto/entropy/src/entropy_system.c",
+    "crypto/entropy/src/es_cf.c",
+    "crypto/entropy/src/es_cf_df.c",
+    "crypto/entropy/src/es_entropy.c",
+    "crypto/entropy/src/es_entropy_pool.c",
+    "crypto/entropy/src/es_health_test.c",
+    "crypto/entropy/src/es_noise_source.c",
+    "crypto/entropy/src/es_ns_jitter.c",
+    "crypto/entropy/src/es_ns_timestamp.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("hpke_objs") {
+  
+  include_dirs = [
+    "crypto/bn/include",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/hpke/src/hpke.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("scrypt_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/scrypt/include",
+    "crypto/pbkdf2/src",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/scrypt/src/scrypt.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("hkdf_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/hkdf/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/hkdf/src/hkdf.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("pbkdf2_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/pbkdf2/include",
+    "platform/Secure_C/include",
+    "crypto/ealinit/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/pbkdf2/src/pbkdf2.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("kdf_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/kdf/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/kdf/src/kdf_tls12.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("hmac_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/hmac/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/hmac/src/hmac.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("gmac_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/modes/include",
+    "crypto/gmac/include",
+    "platform/Secure_C/include",
+    "crypto/modes/src",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/gmac/src/gmac.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("cmac_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "crypto/cmac/src",
+    "platform/Secure_C/include",
+    "crypto/cmac/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/cmac/src/cbc_mac.c",
+    "crypto/cmac/src/cipher_mac_common.c",
+    "crypto/cmac/src/cmac.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("siphash_objs") {
+  
+  include_dirs = [
+    "crypto/siphash/include",
+    "platform/Secure_C/include",
+    "crypto/eal/src",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/siphash/src/siphash.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("md5_objs") {
+  
+  include_dirs = [
+    "platform/Secure_C/include",
+    "crypto/md5/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/md5/src/md5.c",
+    "crypto/md5/src/noasm_md5.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sm3_objs") {
+  include_dirs = [
+    "crypto/sm3/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/sm3/src/noasm_sm3.c",
+    "crypto/sm3/src/sm3_public.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sha1_objs") {
+  
+  include_dirs = [
+    "platform/Secure_C/include",
+    "crypto/sha1/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/sha1/src/noasm_sha1.c",
+    "crypto/sha1/src/noasm_sha1_small.c",
+    "crypto/sha1/src/sha1.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sha2_objs") {
+  
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/sha2/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/sha2/src/noasm_sha256.c",
+    "crypto/sha2/src/noasm_sha256_small.c",
+    "crypto/sha2/src/noasm_sha512.c",
+    "crypto/sha2/src/noasm_sha512_small.c",
+    "crypto/sha2/src/sha2_256.c",
+    "crypto/sha2/src/sha2_512.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sha3_objs") {
+  
+  include_dirs = [
+    "platform/Secure_C/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/sha3/src/noasm_sha3.c",
+    "crypto/sha3/src/sha3.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("modes_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/sm4/include",
+    "crypto/modes/include",
+    "crypto/aes/include",
+    "platform/Secure_C/include",
+    "crypto/chacha20/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/modes/src/modes.c",
+    "crypto/modes/src/modes_cbc.c",
+    "crypto/modes/src/modes_ccm.c",
+    "crypto/modes/src/modes_cfb.c",
+    "crypto/modes/src/modes_chacha20_poly1305.c",
+    "crypto/modes/src/modes_ctr.c",
+    "crypto/modes/src/modes_ecb.c",
+    "crypto/modes/src/modes_gcm.c",
+    "crypto/modes/src/modes_ofb.c",
+    "crypto/modes/src/modes_xts.c",
+    "crypto/modes/src/noasm_aes_cbc.c",
+    "crypto/modes/src/noasm_aes_ccm.c",
+    "crypto/modes/src/noasm_aes_cfb.c",
+    "crypto/modes/src/noasm_aes_ctr.c",
+    "crypto/modes/src/noasm_aes_ecb.c",
+    "crypto/modes/src/noasm_aes_gcm.c",
+    "crypto/modes/src/noasm_aes_xts.c",
+    "crypto/modes/src/noasm_ghash.c",
+    "crypto/modes/src/noasm_poly1305.c",
+    "crypto/modes/src/noasm_sm4_cbc.c",
+    "crypto/modes/src/noasm_sm4_cfb.c",
+    "crypto/modes/src/noasm_sm4_ctr.c",
+    "crypto/modes/src/noasm_sm4_ecb.c",
+    "crypto/modes/src/noasm_sm4_gcm.c",
+    "crypto/modes/src/noasm_sm4_ofb.c",
+    "crypto/modes/src/noasm_sm4_setkey.c",
+    "crypto/modes/src/noasm_sm4_xts.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("ecc_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "platform/Secure_C/include",
+    "crypto/ecc/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/ecc/src/ecc.c",
+    "crypto/ecc/src/ecc_method.c",
+    "crypto/ecc/src/ecc_para.c",
+    "crypto/ecc/src/ecc_pkey.c",
+    "crypto/ecc/src/ecp_mont.c",
+    "crypto/ecc/src/ecp_nist.c",
+    "crypto/ecc/src/ecp_nistp224.c",
+    "crypto/ecc/src/ecp_nistp521.c",
+    "crypto/ecc/src/ecp_simple.c",
+    "crypto/ecc/src/noasm_ecp_nistp256.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("rsa_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "platform/Secure_C/include",
+    "crypto/rsa/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/rsa/src/rsa_blinding.c",
+    "crypto/rsa/src/rsa_ctrl.c",
+    "crypto/rsa/src/rsa_encdec.c",
+    "crypto/rsa/src/rsa_keygen.c",
+    "crypto/rsa/src/rsa_keyop.c",
+    "crypto/rsa/src/rsa_padding.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("dsa_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/encode/include",
+    "crypto/dsa/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/dsa/src/dsa_core.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("encode_objs") {
+  
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/encode/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/encode/src/crypt_encode.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("dh_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/dh/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/dh/src/dh_core.c",
+    "crypto/dh/src/dh_para.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("ecdh_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/ecdh/include",
+    "platform/Secure_C/include",
+    "crypto/ecc/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/ecdh/src/ecdh.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("ecdsa_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/ecdsa/include",
+    "crypto/encode/include",
+    "platform/Secure_C/include",
+    "crypto/ecc/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/ecdsa/src/ecdsa.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("curve25519_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "crypto/curve25519/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/curve25519/src/curve25519.c",
+    "crypto/curve25519/src/curve25519_op.c",
+    "crypto/curve25519/src/curve25519_table.c",
+    "crypto/curve25519/src/noasm_curve25519_fp51_ops.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("sm2_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/encode/include",
+    "crypto/sm2/include",
+    "platform/Secure_C/include",
+    "crypto/ecc/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/sm2/src/sm2_crypt.c",
+    "crypto/sm2/src/sm2_exch.c",
+    "crypto/sm2/src/sm2_sign.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("mlkem_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "crypto/mlkem/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/mlkem/src/ml_kem.c",
+    "crypto/mlkem/src/ml_kem_ntt.c",
+    "crypto/mlkem/src/ml_kem_pke.c",
+    "crypto/mlkem/src/ml_kem_poly.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("mldsa_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "crypto/mldsa/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/mldsa/src/ml_dsa.c",
+    "crypto/mldsa/src/ml_dsa_core.c",
+    "crypto/mldsa/src/ml_dsa_ntt.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("hybridkem_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/ecdh/include",
+    "crypto/hybridkem/include",
+    "platform/Secure_C/include",
+    "crypto/ecc/include",
+    "crypto/curve25519/include",
+    "crypto/mlkem/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/hybridkem/src/crypt_hybridkem.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("paillier_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/paillier/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/paillier/src/paillier_encdec.c",
+    "crypto/paillier/src/paillier_keygen.c",
+    "crypto/paillier/src/paillier_keyop.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("elgamal_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/bn/include",
+    "crypto/elgamal/include",
+    "platform/Secure_C/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/elgamal/src/elgamal_encdec.c",
+    "crypto/elgamal/src/elgamal_keygen.c",
+    "crypto/elgamal/src/elgamal_keyop.c",
+    "crypto/elgamal/src/originalroot.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("slh_dsa_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/slh_dsa/include",
+    "crypto/sha2/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/slh_dsa/src/slh_dsa.c",
+    "crypto/slh_dsa/src/slh_dsa_fors.c",
+    "crypto/slh_dsa/src/slh_dsa_hash.c",
+    "crypto/slh_dsa/src/slh_dsa_hypertree.c",
+    "crypto/slh_dsa/src/slh_dsa_wots.c",
+    "crypto/slh_dsa/src/slh_dsa_xmss.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("xmss_objs") {
+  
+  include_dirs = [
+    "crypto/eal/src",
+    "bsl/sal/include",
+    "crypto/slh_dsa/include",
+    "crypto/slh_dsa/src",
+    "crypto/xmss/include",
+    "crypto/sha2/include",
+    "platform/Secure_C/include",
+    "bsl/obj/include",
+    "bsl/asn1/include",
+    "crypto/sha3/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/xmss/src/xmss.c",
+    "crypto/xmss/src/xmss_hash.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_source_set("provider_objs") {
+  
+  include_dirs = [
+    "bsl/sal/include",
+    "crypto/hmac/include",
+    "crypto/sm2/include",
+    "crypto/xmss/include",
+    "crypto/codecskey/include",
+    "crypto/provider/src/cmvp/cmvp_utils",
+    "crypto/md5/include",
+    "crypto/hkdf/include",
+    "crypto/ecc/include",
+    "include/tls",
+    "bsl/err/include",
+    "crypto/eal/src",
+    "crypto/slh_dsa/include",
+    "crypto/include",
+    "crypto/cmac/include",
+    "crypto/ecdsa/include",
+    "crypto/encode/include",
+    "crypto/entropy/include",
+    "crypto/dsa/include",
+    "crypto/sha1/include",
+    "crypto/curve25519/include",
+    "crypto/sha3/include",
+    "crypto/scrypt/include",
+    "crypto/kdf/include",
+    "crypto/ealinit/include",
+    "crypto/bn/include",
+    "crypto/modes/include",
+    "crypto/gmac/include",
+    "crypto/entropy/src",
+    "crypto/ecdh/include",
+    "crypto/hybridkem/include",
+    "crypto/dh/include",
+    "crypto/paillier/include",
+    "platform/Secure_C/include",
+    "bsl/hash/include",
+    "crypto/mlkem/include",
+    "crypto/provider/include",
+    "crypto/mldsa/include",
+    "crypto/sm3/include",
+    "bsl/asn1/include",
+    "crypto/siphash/include",
+    "crypto/elgamal/include",
+    "crypto/sha2/include",
+    "crypto/rsa/include",
+    "crypto/drbg/include",
+    "crypto/pbkdf2/include",
+  ] + crypto_include_dirs
+  sources = [
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_common.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_integrity_hmac.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_randomness.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_chacha20poly1305.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_cipher.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_dh.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_drbg.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_dsa.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_ecdh.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_ecdsa.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_ed25519.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_hkdf.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_kdftls12.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_mac.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_md.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_mldsa.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_mlkem.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_pbkdf2.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_pct.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_rsa.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_scrypt.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_slhdsa.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_sm2.c",
+    "crypto/provider/src/cmvp/cmvp_utils/cmvp_selftest_x25519.c",
+    "crypto/provider/src/cmvp/fips_prov/cmvp_fips.c",
+    "crypto/provider/src/cmvp/iso_prov/cmvp_iso19790.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_cipher.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_cmvp.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_kdf.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_kem.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_keyexch.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_keymgmt.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_mac.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_md.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_pkeycipher.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_provider.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_rand.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_selftest.c",
+    "crypto/provider/src/cmvp/iso_prov/crypt_iso_sign.c",
+    "crypto/provider/src/cmvp/sm_prov/cmvp_sm.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_cipher.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_cmvp.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_decode.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_kdf.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_keyexch.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_keymgmt.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_mac.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_md.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_pkeycipher.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_provider.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_rand.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_selftest.c",
+    "crypto/provider/src/cmvp/sm_prov/crypt_sm_sign.c",
+    "crypto/provider/src/default/crypt_default_cipher.c",
+    "crypto/provider/src/default/crypt_default_decode.c",
+    "crypto/provider/src/default/crypt_default_kdf.c",
+    "crypto/provider/src/default/crypt_default_kem.c",
+    "crypto/provider/src/default/crypt_default_keyexch.c",
+    "crypto/provider/src/default/crypt_default_keymgmt.c",
+    "crypto/provider/src/default/crypt_default_mac.c",
+    "crypto/provider/src/default/crypt_default_md.c",
+    "crypto/provider/src/default/crypt_default_pkeycipher.c",
+    "crypto/provider/src/default/crypt_default_provider.c",
+    "crypto/provider/src/default/crypt_default_rand.c",
+    "crypto/provider/src/default/crypt_default_sign.c",
+    "crypto/provider/src/mgr/crypt_provider.c",
+    "crypto/provider/src/mgr/crypt_provider_common.c",
+    "crypto/provider/src/mgr/crypt_provider_compare.c",
+  ]
+  configs = [ ":hitls_config" ] 
+}
+
+ohos_static_library("libhitls_crypto") {
+  deps = [ 
+    ":bn_objs",
+    ":util_objs",
+    ":aes_objs",
+    ":sm4_objs",
+    ":chacha20_objs",
+    ":codecs_objs",
+    ":codecskey_objs",
+    ":drbg_objs",
+    ":eal_objs", 
+    ":ealinit_objs", 
+    ":entropy_objs",
+    ":hpke_objs",
+    ":scrypt_objs",
+    ":hkdf_objs",
+    ":pbkdf2_objs",
+    ":kdf_objs",
+    ":hmac_objs",
+    ":gmac_objs",
+    ":cmac_objs",
+    ":siphash_objs",
+    ":md5_objs",
+    ":sm3_objs",
+    ":sha1_objs",
+    ":sha2_objs",
+    ":sha3_objs",
+    ":modes_objs",
+    ":ecc_objs",
+    ":rsa_objs",
+    ":dsa_objs",
+    ":encode_objs",
+    ":dh_objs",
+    ":ecdh_objs",
+    ":ecdsa_objs",
+    ":curve25519_objs",
+    ":sm2_objs",
+    ":mlkem_objs",
+    ":mldsa_objs",
+    ":hybridkem_objs",
+    ":paillier_objs",
+    ":elgamal_objs",
+    ":slh_dsa_objs",
+    ":xmss_objs",
+    ":provider_objs"
+  ]
+  include_dirs = crypto_include_dirs
+  complete_static_lib = true
+  configs = [ ":hitls_config" ]
+  public_configs = [":hitls_crypt_public_config"]
+}

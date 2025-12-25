@@ -1,0 +1,40 @@
+{
+  "name": "@ohos/openhitls",
+  "description": "openHiTLS – a lightweight, portable, high-performance TLS/cryptography library",
+  "version": "0.2.0",
+  "license": "Mulan PSL v2",
+  "publishAs": "code-segment",
+  "segment": {
+    "destPath": "third_party/openhitls"
+  },
+  "dirs": {},
+  "scripts": {},
+  "readmePath": {
+    "en": "README.md"
+  },
+  "component": {
+    "name": "openhitls",
+    "subsystem": "thirdparty",
+    "syscap": [],
+    "features": [],
+    "adapted_system_type": [
+      "mini",
+      "small",
+      "standard"
+    ],
+    "rom": "",
+    "ram": "",
+    "deps": {
+      "components": [],
+      "third_party": []
+    },
+    "build": {
+      "sub_component": [
+        "//third_party/openhitls:libhitls_crypto",
+        "//third_party/openhitls:libhitls_bsl"
+      ],
+      "inner_kits": [],
+      "test": []
+    }
+  }
+}

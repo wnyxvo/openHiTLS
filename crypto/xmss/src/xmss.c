@@ -199,7 +199,7 @@ static void XAdrsCopyKeyPairAddr(XmssAdrs *adrs, const XmssAdrs *adrs2)
                    4); // key pair address is 4 bytes, start from 4-th byte
 }
 
-static uint32_t XAdrsGetAdrsLen()
+static uint32_t XAdrsGetAdrsLen(void)
 {
     return XMSS_ADRS_LEN;
 }

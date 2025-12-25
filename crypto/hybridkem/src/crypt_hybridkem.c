@@ -293,13 +293,16 @@ int32_t CRYPT_HYBRID_KEM_GenKey(CRYPT_HybridKemCtx *ctx)
 static int32_t CRYPT_HybridGetKeyPtr(const CRYPT_HybridKemCtx *ctx, void *pub, uint32_t pubLen, BSL_Param *pkeyData,
     BSL_Param *kemData)
 {
+    // uint8_t *pubByte = (uint8_t *)pub; 
     RETURN_RET_IF(pubLen < (pkeyData->valueLen + kemData->valueLen), CRYPT_INVALID_ARG);
     if (ctx->pKeyMethod->id == CRYPT_PKEY_X25519) {
         kemData->value = pub;
-        pkeyData->value = pub + kemData->valueLen;
+        // pkeyData->value = pub + kemData->valueLen;
+        pkeyData->value = (uint8_t *)pub + kemData->valueLen;
     } else {
         pkeyData->value = pub;
-        kemData->value = pub + pkeyData->valueLen;
+        // kemData->value = pub + pkeyData->valueLen;
+        kemData->value = (uint8_t *)pub + pkeyData->valueLen;
     }
     return CRYPT_SUCCESS;
 }
